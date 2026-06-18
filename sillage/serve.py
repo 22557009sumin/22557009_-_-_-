@@ -1,0 +1,9 @@
+import http.server
+import os
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+
+handler = http.server.SimpleHTTPRequestHandler
+httpd = http.server.HTTPServer(('', 3005), handler)
+print('Serving at port 3005')
+httpd.serve_forever()

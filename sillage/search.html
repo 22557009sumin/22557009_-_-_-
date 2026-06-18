@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sillage - Search</title>
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400&family=Inter:wght@400&display=swap"
+    rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #E0DBD4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .pressable {
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pressable:active {
+      transform: scale(0.85);
+    }
+
+    .chip {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 100px;
+      border: 1px #633E1E solid;
+      display: flex;
+      align-items: center;
+      font-size: 15px;
+      font-family: 'Inter', sans-serif;
+      color: #633E1E;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+      user-select: none;
+    }
+
+    .chip:active {
+      transform: scale(0.88);
+      background: #633E1E;
+      color: #FAF9F6;
+    }
+
+    .search-bar {
+      width: 321px;
+      height: 43px;
+      left: 36px;
+      top: 383px;
+      position: absolute;
+      border-radius: 100px;
+      border: 1px #633E1E solid;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 8px;
+      background: #FAF9F6;
+    }
+
+    .search-bar input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      font-family: 'Inter', sans-serif;
+      color: #633E1E;
+      outline: none;
+    }
+
+    .search-bar input::placeholder {
+      color: #CBB9A4;
+    }
+
+    #filter-chips-scroll::-webkit-scrollbar,
+    #filter-results-scroll::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="device-wrapper"
+    style="width: 100%; height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden;">
+    <div id="device-frame"
+      style="width: 393px; height: 852px; position: relative; background: #FAF9F6; overflow: hidden; border-radius: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); flex-shrink: 0; transform-origin: center center;">
+
+      <!-- 노치 -->
+      <div
+        style="width: 97px; height: 20px; left: 148px; top: 0; position: absolute; background: #111; border-radius: 0 0 14px 14px;">
+      </div>
+
+      <!-- 헤더 영역 (고정) -->
+      <div id="search-header" style="position: absolute; left: 0; top: 0; width: 393px; height: 120px; z-index: 9;">
+        <!-- 헤더 로고 -->
+        <div
+          style="left: 38px; top: 78px; position: absolute; color: #633E1E; font-size: 20px; font-family: 'Josefin Sans', sans-serif; font-weight: 400; line-height: 25px;">
+          Sillage</div>
+
+        <!-- 헤더: 장바구니 -->
+        <div class="pressable" style="position: absolute; left: 294px; top: 72px; width: 34px; height: 34px;">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <path d="M3 3h2l2.5 12h11l2-8H8" stroke="#633E1E" stroke-width="1.5" stroke-linecap="round"
+              stroke-linejoin="round" />
+            <circle cx="10.5" cy="19.5" r="1.5" fill="#633E1E" />
+            <circle cx="17.5" cy="19.5" r="1.5" fill="#633E1E" />
+          </svg>
+        </div>
+
+        <!-- 헤더: 벨 -->
+        <div class="pressable" style="position: absolute; left: 335px; top: 72px; width: 34px; height: 34px;">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <path d="M13 3a7 7 0 0 0-7 7v5l-2 2v1h18v-1l-2-2v-5a7 7 0 0 0-7-7z" stroke="#633E1E" stroke-width="1.5"
+              stroke-linejoin="round" />
+            <path d="M11 21a2 2 0 0 0 4 0" stroke="#633E1E" stroke-width="1.5" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- 뒤로가기 버튼 (결과 화면용) -->
+      <a id="results-back-btn" href="javascript:void(0)" class="pressable"
+        style="width: 14px; height: 28px; left: 21px; top: 93px; position: absolute; display: none; align-items: center; justify-content: center; text-decoration: none; z-index: 10;">
+        <svg width="10" height="18" viewBox="0 0 10 18" fill="none">
+          <path d="M9 1L1 9L9 17" stroke="#633E1E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </a>
+
+      <!-- 중앙 텍스트 -->
+      <div id="default-prompt"
+        style="left: 0; right: 0; top: 290px; position: absolute; text-align: center; color: #633E1E; font-size: 20px; font-family: 'Inter', sans-serif; font-weight: 600; line-height: 32px; user-select: none;">
+        어떤 향을<br />찾으시나요?
+      </div>
+
+      <!-- 검색바 (실제 인풋) -->
+      <div class="search-bar">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="flex-shrink:0">
+          <circle cx="8" cy="8" r="5.5" stroke="#633E1E" stroke-width="1.5" />
+          <line x1="12.5" y1="12.5" x2="16" y2="16" stroke="#633E1E" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <input type="text" placeholder="검색어를 입력하시오" />
+        <!-- 카메라 -->
+        <div class="pressable" style="flex-shrink:0; width:30px; height:30px;">
+          <svg width="20" height="18" viewBox="0 0 20 18" fill="none">
+            <rect x="1" y="3.5" width="18" height="13" rx="2" stroke="#633E1E" stroke-width="1.5" />
+            <circle cx="10" cy="10" r="3" stroke="#633E1E" stroke-width="1.5" />
+            <path d="M7 3.5l1-2h4l1 2" stroke="#633E1E" stroke-width="1.5" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <!-- 슬라이더 필터 -->
+        <a href="filter.html" class="pressable"
+          style="flex-shrink:0; width:30px; height:30px; display:flex; align-items:center; justify-content:center; text-decoration:none;">
+          <svg width="20" height="18" viewBox="0 0 20 18" fill="none">
+            <line x1="2" y1="4" x2="18" y2="4" stroke="#633E1E" stroke-width="1.5" stroke-linecap="round" />
+            <line x1="2" y1="9" x2="18" y2="9" stroke="#633E1E" stroke-width="1.5" stroke-linecap="round" />
+            <line x1="2" y1="14" x2="18" y2="14" stroke="#633E1E" stroke-width="1.5" stroke-linecap="round" />
+            <circle cx="7" cy="4" r="2" fill="#FAF9F6" stroke="#633E1E" stroke-width="1.5" />
+            <circle cx="13" cy="9" r="2" fill="#FAF9F6" stroke="#633E1E" stroke-width="1.5" />
+            <circle cx="7" cy="14" r="2" fill="#FAF9F6" stroke="#633E1E" stroke-width="1.5" />
+          </svg>
+        </a>
+      </div>
+
+      <!-- 해시태그 행 1 -->
+      <div id="default-hashtags-1"
+        style="position: absolute; top: 453px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px;">
+        <div class="chip" onclick="fillSearch(this)">#출근룩에 어울리는</div>
+        <div class="chip" onclick="fillSearch(this)">#봄에 맞는</div>
+        <div class="chip" onclick="fillSearch(this)">#은은한</div>
+      </div>
+
+      <!-- 해시태그 행 2 -->
+      <div id="default-hashtags-2"
+        style="position: absolute; top: 493px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px;">
+        <div class="chip" onclick="fillSearch(this)">#오래가는</div>
+        <div class="chip" onclick="fillSearch(this)">#시원한</div>
+      </div>
+
+      <!-- 바텀 네비 구분선 -->
+      <div style="width: 393px; height: 1px; left: 0; top: 775px; position: absolute; background: rgba(99,62,30,0.25);">
+      </div>
+
+      <!-- 바텀 네비 (4개 탭) -->
+      <div style="position: absolute; bottom: 20px; left: 0; right: 0; height: 44px;">
+
+        <!-- 하트 (Tab 1) -->
+        <a href="#" class="pressable"
+          style="position: absolute; left: 41px; width: 44px; height: 44px; text-decoration: none;">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <path d="M13 21s-9-5.5-9-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 5.5-9 11-9 11z" stroke="#633E1E"
+              stroke-width="1.5" stroke-linejoin="round" />
+          </svg>
+        </a>
+
+        <!-- 홈 (Tab 2) -->
+        <a href="index.html" class="pressable"
+          style="position: absolute; left: 129px; width: 44px; height: 44px; text-decoration: none;">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <path d="M3 11.5L13 3l10 8.5V23a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V11.5z" stroke="#633E1E" stroke-width="1.5"
+              stroke-linejoin="round" />
+            <rect x="10" y="14" width="6" height="10" rx="1" stroke="#633E1E" stroke-width="1.5" />
+          </svg>
+        </a>
+
+        <!-- 검색 (Tab 3 - 활성화: stroke-width="2.5") -->
+        <a href="search.html" class="pressable"
+          style="position: absolute; left: 219px; width: 44px; height: 44px; text-decoration: none;">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <circle cx="11" cy="11" r="6" stroke="#633E1E" stroke-width="2.5" />
+            <line x1="16" y1="16" x2="22" y2="22" stroke="#633E1E" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </a>
+
+        <!-- 마이페이지 (Tab 4) -->
+        <a href="#" class="pressable"
+          style="position: absolute; left: 309px; width: 44px; height: 44px; text-decoration: none;">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <circle cx="13" cy="9" r="4" stroke="#633E1E" stroke-width="1.5" />
+            <path d="M4 23c0-5 4-8 9-8s9 3 9 8" stroke="#633E1E" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </a>
+
+      </div>
+
+      <!-- 홈 인디케이터 -->
+      <div
+        style="width: 134px; height: 5px; left: 130px; top: 840px; position: absolute; background: #BFBFBF; border-radius: 3px;">
+      </div>
+
+      <!-- 필터 적용 결과 컨텐츠 그룹 -->
+      <div id="filter-results-container" style="display: none; width: 100%; height: 100%;">
+        <!-- 세로 스크롤 격자 컨테이너 -->
+        <div id="filter-results-scroll"
+          style="position: absolute; left: 0; top: 148px; width: 393px; height: 627px; overflow-y: auto; padding: 0 19px 30px 19px; box-sizing: border-box; display: flex; gap: 25px; align-items: flex-start; scrollbar-width: none; -ms-overflow-style: none; z-index: 7;">
+          <!-- Left Column -->
+          <div id="filter-col-left"
+            style="width: 165px; flex: 0 0 165px; display: flex; flex-direction: column; gap: 16px;">
+            <!-- 제목 및 개수 -->
+            <div id="results-title-container"
+              style="margin-left: 4px; display: flex; flex-direction: column; justify-content: flex-start; flex-shrink: 0; margin-bottom: 12px;">
+              <span id="results-scent"
+                style="color: #633E1E; font-size: 20px; font-weight: 700; line-height: 26px; font-family: 'Inter', sans-serif;">플로럴</span>
+              <span id="results-count"
+                style="color: #633E1E; font-size: 20px; font-weight: 700; line-height: 26px; font-family: 'Inter', sans-serif;">8개의
+                검색 결과</span>
+            </div>
+          </div>
+          <!-- Right Column -->
+          <div id="filter-col-right"
+            style="width: 165px; flex: 0 0 165px; display: flex; flex-direction: column; gap: 16px; padding-top: 0px;">
+          </div>
+        </div>
+      </div>
+
+      <!-- 향수 상세설명 화면 (SPA 모달 레이어) -->
+      <div id="perfume-detail-container"
+        style="width: 393px; height: 852px; position: absolute; left: 0; top: 0; background: #FAF9F6; overflow: hidden; border-radius: 40px; z-index: 20; display: none;">
+        <!-- 노치 -->
+        <div
+          style="width: 97px; height: 20px; left: 148px; top: 0; position: absolute; background: black; border-radius: 0 0 14px 14px; z-index: 10;">
+        </div>
+
+        <!-- 상단 헤더 (고정) -->
+        <div style="position: absolute; left: 0; top: 0; width: 393px; height: 135px; z-index: 9; background: #FAF9F6;">
+          <!-- 백 버튼 -->
+          <a id="detail-back-btn" href="javascript:void(0)" class="pressable"
+            style="width: 14px; height: 28px; left: 21px; top: 93px; position: absolute; display: flex; align-items: center; justify-content: center; text-decoration: none;">
+            <svg width="10" height="18" viewBox="0 0 10 18" fill="none">
+              <path d="M9 1L1 9L9 17" stroke="#633E1E" stroke-width="2.5" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+          </a>
+
+          <!-- 장바구니 -->
+          <div class="pressable"
+            style="width: 24px; height: 24px; left: 315px; top: 95px; position: absolute; overflow: hidden">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M3 3h2l2.5 12h11l2-8H8" stroke="#633E1E" stroke-width="1.5" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <circle cx="10.5" cy="19.5" r="1.5" fill="#633E1E" />
+              <circle cx="17.5" cy="19.5" r="1.5" fill="#633E1E" />
+            </svg>
+          </div>
+
+          <!-- 공유하기 -->
+          <div class="pressable"
+            style="width: 18px; height: 20px; left: 354px; top: 97px; position: absolute; display: flex; align-items: center; justify-content: center;">
+            <svg width="18" height="20" viewBox="0 0 18 20" fill="none">
+              <circle cx="5" cy="10" r="2.5" stroke="#633E1E" stroke-width="1.5" />
+              <circle cx="13" cy="5" r="2.5" stroke="#633E1E" stroke-width="1.5" />
+              <circle cx="13" cy="15" r="2.5" stroke="#633E1E" stroke-width="1.5" />
+              <line x1="7.2" y1="8.9" x2="10.8" y2="6.1" stroke="#633E1E" stroke-width="1.5" />
+              <line x1="7.2" y1="11.1" x2="10.8" y2="13.9" stroke="#633E1E" stroke-width="1.5" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- 스크롤 가능한 본문 영역 -->
+        <div id="detail-scroll-content"
+          style="position: absolute; left: 0; top: 135px; width: 393px; height: 565px; overflow-y: auto; display: flex; flex-direction: column; padding: 0 22px 20px 22px; box-sizing: border-box; -ms-overflow-style: none; scrollbar-width: none;">
+          <!-- 메인 향수 이미지 흰색 카드 상자 -->
+          <div
+            style="width: 100%; height: 185px; background: white; border-radius: 20px; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.05); display: flex; justify-content: center; align-items: center; position: relative; flex-shrink: 0; margin-top: 14px;">
+            <img id="detail-perfume-img" style="max-width: 90%; max-height: 90%; object-fit: contain;" src="" />
+
+            <!-- 하트 (찜하기) 버튼 -->
+            <div id="detail-like-btn" class="pressable"
+              style="width: 32px; height: 32px; right: 13px; top: 10px; position: absolute; background: #EBE2DD; border-radius: 9999px; display: flex; align-items: center; justify-content: center;">
+              <svg id="detail-heart-icon" width="16" height="14" viewBox="0 0 16 14" fill="none">
+                <path d="M8 13s-5.5-3.3-5.5-6.6A3 3 0 0 1 8 3.6a3 3 0 0 1 5.5 2.8C13.5 9.7 8 13 8 13z" stroke="#633E1E"
+                  stroke-width="1.5" stroke-linejoin="round" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- 브랜드 및 상품명 -->
+          <div id="detail-brand"
+            style="color: #633E1E; font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 400; line-height: 25px; margin-top: 15px;">
+          </div>
+          <div id="detail-name"
+            style="color: #633E1E; font-size: 24px; font-family: 'Inter', sans-serif; font-weight: 600; line-height: 1.2; word-wrap: break-word; width: 100%; margin-top: 8px;">
+          </div>
+
+          <!-- 태그 칩스 -->
+          <div id="detail-tags-container"
+            style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; width: 100%;"></div>
+
+          <!-- 구분선 -->
+          <div
+            style="width: 100%; height: 1px; background: rgba(99, 62, 30, 0.15); margin-top: 20px; margin-bottom: 15px;">
+          </div>
+
+          <!-- 향의 흐름 섹션 -->
+          <div
+            style="color: #633E1E; font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 500; line-height: 25px; margin-bottom: 12px;">
+            향의 흐름</div>
+
+          <!-- 타임라인 -->
+          <!-- 1. 탐노트 -->
+          <div style="display: flex; gap: 12px; width: 100%;">
+            <div style="display: flex; flex-direction: column; align-items: center; width: 15px; flex-shrink: 0;">
+              <div style="width: 15px; height: 15px; background: #633E1E; border-radius: 9999px;"></div>
+              <div style="width: 1px; background: #633E1E; flex-grow: 1; margin: 4px 0;"></div>
+            </div>
+            <div style="flex-grow: 1; padding-bottom: 24px;">
+              <div
+                style="color: #A48D78; font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 400; line-height: 1.2; margin-bottom: 8px;">
+                처음 (탐노트)</div>
+              <div id="detail-note-top"
+                style="color: #633E1E; font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 400; line-height: 1.4; word-wrap: break-word;">
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 미들노트 -->
+          <div style="display: flex; gap: 12px; width: 100%;">
+            <div style="display: flex; flex-direction: column; align-items: center; width: 15px; flex-shrink: 0;">
+              <div style="width: 15px; height: 15px; background: #633E1E; border-radius: 9999px;"></div>
+              <div style="width: 1px; background: #633E1E; flex-grow: 1; margin: 4px 0;"></div>
+            </div>
+            <div style="flex-grow: 1; padding-bottom: 24px;">
+              <div
+                style="color: #A48D78; font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 400; line-height: 1.2; margin-bottom: 8px;">
+                30분 후 (미들노트)</div>
+              <div id="detail-note-middle"
+                style="color: #633E1E; font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 400; line-height: 1.4; word-wrap: break-word;">
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 베이스노트 -->
+          <div style="display: flex; gap: 12px; width: 100%;">
+            <div style="display: flex; flex-direction: column; align-items: center; width: 15px; flex-shrink: 0;">
+              <div style="width: 15px; height: 15px; background: #633E1E; border-radius: 9999px;"></div>
+            </div>
+            <div style="flex-grow: 1; padding-bottom: 10px;">
+              <div
+                style="color: #A48D78; font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 400; line-height: 1.2; margin-bottom: 8px;">
+                시간이 지나면 (베이스노트)</div>
+              <div id="detail-note-base"
+                style="color: #633E1E; font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 400; line-height: 1.4; word-wrap: break-word;">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 하단 고정 액션 버튼 영역 -->
+        <div
+          style="position: absolute; left: 0; top: 700px; width: 393px; height: 75px; background: #FAF9F6; z-index: 9; display: flex; padding: 6px 18px 0 18px; box-sizing: border-box; gap: 21px;">
+          <!-- 장바구니 버튼 -->
+          <button id="detail-action-cart" class="pressable"
+            style="width: 168px; height: 58px; border-radius: 10px; border: 1px #633E1E solid; background: transparent; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; padding: 0; flex-shrink: 0;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M3 3h2l2.5 12h11l2-8H8" stroke="#633E1E" stroke-width="1.5" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <circle cx="10.5" cy="19.5" r="1.5" fill="#633E1E" />
+              <circle cx="17.5" cy="19.5" r="1.5" fill="#633E1E" />
+            </svg>
+            <span
+              style="color: #633E1E; font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 500;">장바구니</span>
+          </button>
+
+          <!-- 바로 구매하기 버튼 -->
+          <button id="detail-action-buy" class="pressable"
+            style="width: 168px; height: 58px; background: #633E1E; border-radius: 10px; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex-shrink: 0;">
+            <span style="color: white; font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 500;">바로
+              구매하기</span>
+          </button>
+        </div>
+
+        <!-- 바텀 네비 구분선 -->
+        <div
+          style="width: 393px; height: 1px; left: 0; top: 775px; position: absolute; background: rgba(99,62,30,0.25);">
+        </div>
+
+        <!-- 바텀 네비 (4개 탭 복제형 - 검색 활성화) -->
+        <div style="position: absolute; bottom: 20px; left: 0; right: 0; height: 44px; z-index: 10;">
+          <!-- 하트 (Tab 1) -->
+          <a href="#" class="pressable"
+            style="position: absolute; left: 41px; width: 44px; height: 44px; text-decoration: none;">
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+              <path d="M13 21s-9-5.5-9-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 5.5-9 11-9 11z" stroke="#633E1E"
+                stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+          </a>
+
+          <!-- 홈 (Tab 2) -->
+          <a href="index.html" class="pressable"
+            style="position: absolute; left: 129px; width: 44px; height: 44px; text-decoration: none;">
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+              <path d="M3 11.5L13 3l10 8.5V23a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V11.5z" stroke="#633E1E" stroke-width="1.5"
+                stroke-linejoin="round" />
+              <rect x="10" y="14" width="6" height="10" rx="1" stroke="#633E1E" stroke-width="1.5" />
+            </svg>
+          </a>
+
+          <!-- 검색 (Tab 3 - 활성화) -->
+          <a href="search.html" class="pressable"
+            style="position: absolute; left: 219px; width: 44px; height: 44px; text-decoration: none;">
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+              <circle cx="11" cy="11" r="6" stroke="#633E1E" stroke-width="2.5" />
+              <line x1="16" y1="16" x2="22" y2="22" stroke="#633E1E" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+          </a>
+
+          <!-- 마이페이지 (Tab 4) -->
+          <a href="#" class="pressable"
+            style="position: absolute; left: 309px; width: 44px; height: 44px; text-decoration: none;">
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+              <circle cx="13" cy="9" r="4" stroke="#633E1E" stroke-width="1.5" />
+              <path d="M4 23c0-5 4-8 9-8s9 3 9 8" stroke="#633E1E" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </a>
+        </div>
+
+        <!-- 홈 인디케이터 -->
+        <div
+          style="width: 134px; height: 5px; left: 130px; top: 840px; position: absolute; background: #BFBFBF; border-radius: 3px;">
+        </div>
+      </div>
+
+    </div> <!-- #device-frame 끝 -->
+  </div> <!-- #device-wrapper 끝 -->
+
+  <script src="perfumes.js"></script>
+  <script>
+    function fillSearch(chip) {
+      const keyword = chip.textContent.replace('#', '').trim();
+      window.location.href = `search.html?filters=${encodeURIComponent(keyword)}`;
+    }
+
+    // URL 파라미터 파싱 및 화면 제어
+    window.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const filtersParam = urlParams.get('filters');
+
+      if (filtersParam) {
+        // 1. 기본 요소 숨기기
+        document.getElementById('default-prompt').style.display = 'none';
+        document.getElementById('default-hashtags-1').style.display = 'none';
+        document.getElementById('default-hashtags-2').style.display = 'none';
+        document.getElementById('search-header').style.display = 'none';
+
+        // 2. 검색바 숨기기 및 백 버튼 표시
+        const searchBar = document.querySelector('.search-bar');
+        searchBar.style.display = 'none';
+        document.getElementById('results-back-btn').style.display = 'flex';
+
+        const filters = filtersParam.split(',').filter(f => f.trim() !== '');
+
+        // 3. 필터 결과 컨테이너 노출
+        const resultsContainer = document.getElementById('filter-results-container');
+        resultsContainer.style.display = 'block';
+
+        // 4. 결과 개수 표시 및 타이틀 설정
+        const countVal = 8;
+        const scentName = filters[0] || '플로럴';
+        document.getElementById('results-scent').textContent = scentName;
+        document.getElementById('results-count').textContent = `${countVal}개의 검색 결과`;
+
+        // 5. 결과 카드 8개 세로 스크롤 생성
+        const leftCol = document.getElementById('filter-col-left');
+        const rightCol = document.getElementById('filter-col-right');
+
+        // 기존 생성된 카드들만 초기화 (results-title-container는 보존)
+        const oldCards = document.querySelectorAll('.dynamic-card');
+        oldCards.forEach(c => c.remove());
+
+        // 실제 향수 데이터 기반으로 카드 렌더링
+        const perfumes = getPerfumesByFilters(filters, countVal);
+
+        perfumes.forEach((perfume, i) => {
+          const card = createPerfumeCardElement(perfume, 235);
+          if (i % 2 === 0) {
+            leftCol.appendChild(card);
+          } else {
+            rightCol.appendChild(card);
+          }
+        });
+      }
+
+      // 백 버튼 클릭 시 검색 화면 초기화
+      const resultsBackBtn = document.getElementById('results-back-btn');
+      resultsBackBtn.addEventListener('click', () => {
+        document.getElementById('search-header').style.display = 'block';
+        document.getElementById('results-back-btn').style.display = 'none';
+
+        const searchBar = document.querySelector('.search-bar');
+        searchBar.style.display = 'flex';
+        searchBar.style.top = '383px';
+        searchBar.querySelector('input').value = '';
+
+        document.getElementById('default-prompt').style.display = 'block';
+        document.getElementById('default-hashtags-1').style.display = 'flex';
+        document.getElementById('default-hashtags-2').style.display = 'flex';
+        document.getElementById('filter-results-container').style.display = 'none';
+
+        // URL 파라미터 초기화
+        window.history.replaceState({}, document.title, window.location.pathname);
+      });
+    });
+
+    function adjustScale() {
+      const frame = document.getElementById('device-frame');
+      const viewportHeight = window.innerHeight;
+      const viewportWidth = window.innerWidth;
+      const targetHeight = 852 + 20;
+      const targetWidth = 393 + 20;
+
+      let scale = 1;
+      if (viewportHeight < targetHeight || viewportWidth < targetWidth) {
+        scale = Math.min(viewportHeight / targetHeight, viewportWidth / targetWidth);
+      }
+      frame.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', adjustScale);
+    window.addEventListener('DOMContentLoaded', adjustScale);
+    adjustScale();
+  </script>
+
+</body>
+
+</html>
